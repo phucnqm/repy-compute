@@ -36,6 +36,17 @@ def verify(req, response):
 def run(index, store, out):
     run_id, revision = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_SHA']
     req = request_for(index, run_id, revision)
+    if len(sys.argv) == 5:
+        requests = json.loads(Path(sys.argv[4]).read_text(), object_pairs_hook=unique)
+        if type(requests) is not list or len(requests) != 2:
+            raise ValueError('expected two public test vectors')
+        supplied = requests[index]
+        nonce = supplied.get('nonce')
+        if type(nonce) is not str or len(nonce)!=32 or any(c not in '0123456789abcdef' for c in nonce):
+            raise ValueError('invalid public test nonce')
+        req['nonce'] = nonce
+        if json.dumps(req,sort_keys=True)!=json.dumps(supplied,sort_keys=True):
+            raise ValueError('frozen public test vector mismatch')
     record = dict(schema='repy.compute.host.qualification.v1', run_id=run_id,
                   revision=revision, worker=index, request=req,
                   request_sha256=digest(req), status='DISPATCH_RESERVED',
@@ -61,6 +72,6 @@ def run(index, store, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         raise SystemExit('expected index, store and output path')
     run(int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))

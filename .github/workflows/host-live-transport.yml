@@ -1,0 +1,44 @@
+name: Public host live transport qualification
+on:
+  push:
+    branches: [dev/local-host-v1]
+    paths: ['.github/workflows/host-live-transport.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.before == '93381dc58c62257f274a28781f8ad6d6f2a6b6c2' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Offline contract tests
+        run: python3 -m unittest -v
+      - name: Validate provisioning script
+        run: bash -n inference/host_live_transport.sh
+  host:
+    needs: tests
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0, 1]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Single cold public host contract test
+        run: bash inference/host_live_transport.sh ${{ matrix.index }}
+      - name: Upload live host receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-transport-evidence-${{ matrix.index }}
+          path: host-evidence-${{ matrix.index }}.json
+          retention-days: 7
+          if-no-files-found: error
