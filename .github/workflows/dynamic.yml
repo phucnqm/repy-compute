@@ -1,0 +1,97 @@
+name: Dynamic model pool benchmark
+on:
+  push:
+    branches: [dev/adaptive-scheduler]
+    paths: ['.github/workflows/dynamic.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.before == 'e3b1a9456195a5cbcae53c497b2ec2d60e50eacd' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -m unittest -v
+  calibrate:
+    needs: tests
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0, 1]
+    outputs:
+      c0: ${{ steps.measure.outputs.c0 }}
+      c1: ${{ steps.measure.outputs.c1 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Calibrate pinned model
+        id: measure
+        run: bash inference/dynamic.sh ${{ matrix.index }} calibrate
+  plan:
+    needs: calibrate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    outputs:
+      plan: ${{ steps.route.outputs.plan }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build same-run evidence-bound plan
+        id: route
+        env:
+          CALIBRATION: ${{ toJSON(needs.calibrate.outputs) }}
+        run: python3 -m inference.dynamic plan
+  execute:
+    needs: plan
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0, 1]
+    outputs:
+      e0: ${{ steps.measure.outputs.e0 }}
+      e1: ${{ steps.measure.outputs.e1 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Execute assigned holdout tasks
+        id: measure
+        env:
+          PLAN_JSON: ${{ needs.plan.outputs.plan }}
+        run: bash inference/dynamic.sh ${{ matrix.index }} execute
+  verify:
+    needs: [calibrate, plan, execute]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify plan and result evidence
+        env:
+          CALIBRATION: ${{ toJSON(needs.calibrate.outputs) }}
+          PLAN_JSON: ${{ needs.plan.outputs.plan }}
+          EXECUTION: ${{ toJSON(needs.execute.outputs) }}
+        run: python3 -m inference.dynamic join
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dynamic-pool-evidence
+          path: dynamic-evidence.json
+          retention-days: 14
+          if-no-files-found: error
