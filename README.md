@@ -1,6 +1,6 @@
 # Repy Compute
 
-Repy Compute assigns independent tasks to workers given a work estimate, a concurrency limit and a budget. The included benchmark tests the scheduler with generated inference latency traces. It runs on Python 3.10+ with the standard library.
+Repy Compute assigns independent tasks to workers given a work estimate, a concurrency limit and a budget. The included benchmark tests the scheduler with generated inference latency traces. It runs on Python 3.11+ with the standard library.
 
 ## Quick start
 
@@ -38,8 +38,18 @@ The fixture places heavy traces every third position to expose a weakness of rou
 | Round robin, estimated work | 72 | 9 | 9 |
 | Weighted assignment, estimated work | 30 | 30 | 30 |
 
-The 18 traces contain 900,000 generated samples. Weight balance alone does not establish a speedup. Worker timing excludes VM startup, queueing and verification. No model is loaded. The budget applies to estimated work and does not enforce provider billing limits.
+The 18 traces contain 900,000 generated samples. Weight balance alone does not establish a speedup. Worker timing excludes VM startup, queueing and verification. This synthetic replay loads no model. The budget applies to estimated work and does not enforce provider billing limits.
 
 ## CI scope
 
-The workflow runs only this repository's tests and benchmark. It needs read access to this repository, no private dependencies or additional secrets. There is no remote task submission endpoint. The benchmark matrix is capped at three workers. Changes to that fixture width also require matching output keys in the workflow.
+The synthetic workflow runs only this repository's tests and benchmark. It needs read access to this repository, no private dependencies or additional secrets. There is no remote task submission endpoint. The benchmark matrix is capped at three workers. Changes to that fixture width also require matching output keys in the workflow.
+
+## Local model benchmark
+
+The separate [inference experiment](inference/bench.py) uses the same scheduler to split six public integer sorting cases across three Linux CPU workers. Each pair has seven input integers in total. The first request starts with an unloaded model. The second follows a residency check on the same server. The reference is Python's exact sorted list.
+
+Each VM downloads [Ollama v0.40.22](https://github.com/ollama/ollama/releases/tag/v0.40.22) and [Qwen2.5-Coder 3B Instruct Q4_K_M](https://ollama.com/library/qwen2.5-coder:3b-instruct-q4_K_M). The script checks the release and upstream manifest digests, verifies the model files, and runs inference on isolated loopback. There are no external inference providers, private repositories, user-provided prompts or required API keys.
+
+Run the offline tests with Python 3.11 or later using `python3 -m unittest -v`. The live workflow is limited to the initial experiment commit. Pushes to unrelated files, pull requests and retries do not launch model calls. Each worker is limited to two requests, each with a 64-token output ceiling and a 60-second HTTP timeout.
+
+The verifier checks worker coverage, distinct runner identities, model and revision binding, terminal status and exact integer outputs. Decode rate uses Ollama's reported evaluation count and duration. Wall time includes client overhead but excludes provisioning. Cold tasks have longer lists than warm tasks, so this small check cannot isolate the effect of caching or establish a throughput advantage. The scheduler weights are list lengths, not predictions of elapsed time.
