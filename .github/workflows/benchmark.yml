@@ -1,0 +1,55 @@
+name: Scheduler verification
+on:
+  push:
+    branches: [main, dev/adaptive-scheduler]
+    paths: ['*.py', '.github/workflows/benchmark.yml']
+  pull_request:
+    paths: ['*.py', '.github/workflows/benchmark.yml']
+permissions:
+  contents: read
+concurrency:
+  group: scheduler-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    outputs:
+      indices: ${{ steps.plan.outputs.indices }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+      - id: plan
+        run: python3 benchmark.py plan
+  replay:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      max-parallel: 3
+      matrix:
+        index: ${{ fromJSON(needs.plan.outputs.indices) }}
+    outputs:
+      worker0: ${{ steps.run.outputs.worker0 }}
+      worker1: ${{ steps.run.outputs.worker1 }}
+      worker2: ${{ steps.run.outputs.worker2 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - id: run
+        run: python3 benchmark.py worker --index ${{ matrix.index }}
+  verify:
+    needs: replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compare all results with sequential replay
+        env:
+          REPORTS: ${{ toJSON(needs.replay.outputs) }}
+        run: python3 benchmark.py join
