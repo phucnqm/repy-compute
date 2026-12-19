@@ -1,0 +1,5 @@
+# Public creative capability benchmark v1
+
+Standalone research for the public Compute component, not a production inference service. One fixed fictional brief, three models, two standard Linux architectures. Six cold calls maximum, 640 output tokens per call, 175s HTTP timeout and 200s process cap (180s target), separately record 60s goal. No retries, paid APIs, private source, tasks or credentials. No film rendering or Academy qualification.
+
+Coder 3B full previously verified manifest SHA256; Gemma and Qwen Instruct catalog 12-hex digest prefixes, full manifest and every blob checked and recorded at runtime. Compare full manifest digests across architectures before interpreting. Runtime v0.40.22: vendor asset checksum and exact previous amd64 pin. ARM checksum sourced from vendor release metadata, not independent attestation. Single sample per configuration is exploratory; CPU differences may confound architectural comparisons. Automated screen is structural and heuristic, not a cinematic rating or evidence of learner ability. Inspect actual plans for story causality, visible action, continuity and camera motivation. No automatic additional calls.
