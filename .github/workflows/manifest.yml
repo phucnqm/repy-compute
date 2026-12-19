@@ -1,0 +1,18 @@
+name: Verify model manifest
+on:
+  push:
+    branches: [dev/adaptive-scheduler]
+    paths: ['.github/workflows/manifest.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check upstream model fingerprint
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --max-time 30 -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+            https://registry.ollama.ai/v2/library/qwen2.5-coder/manifests/1.5b-instruct-q4_K_M -o model.json
+          sha256sum model.json | tee checksum
+          grep -q '^d7372fd82851' checksum
