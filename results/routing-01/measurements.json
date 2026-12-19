@@ -1,0 +1,423 @@
+{
+  "choices": {
+    "sort": {
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "status": "SELECTED",
+      "eligible_median_ms": {
+        "qwen2.5-coder:1.5b-instruct-q4_K_M": 611.482,
+        "qwen2.5-coder:3b-instruct-q4_K_M": 1128.865
+      }
+    },
+    "unique_desc": {
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "status": "SELECTED",
+      "eligible_median_ms": {
+        "qwen2.5-coder:3b-instruct-q4_K_M": 1815.402
+      }
+    }
+  },
+  "validation": {
+    "sort": "PASS",
+    "unique_desc": "PASS"
+  },
+  "calls": 12,
+  "samples": [
+    {
+      "phase": "cold",
+      "start_ms": 1797680874147,
+      "wall_ns": 1793298922,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          1,
+          2,
+          3
+        ]
+      },
+      "load_duration": 1027522897,
+      "prompt_eval_count": 58,
+      "prompt_eval_duration": 358850000,
+      "eval_count": 16,
+      "eval_duration": 398537000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        3,
+        1,
+        2
+      ],
+      "kind": "sort",
+      "stage": "load",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680875952,
+      "wall_ns": 605242035,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          1,
+          4,
+          6,
+          8
+        ]
+      },
+      "load_duration": 775723,
+      "prompt_eval_count": 61,
+      "prompt_eval_duration": 118341000,
+      "eval_count": 19,
+      "eval_duration": 477166000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        6,
+        1,
+        4,
+        8
+      ],
+      "kind": "sort",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680876570,
+      "wall_ns": 617721927,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          2,
+          5,
+          7,
+          9
+        ]
+      },
+      "load_duration": 764854,
+      "prompt_eval_count": 61,
+      "prompt_eval_duration": 116096000,
+      "eval_count": 19,
+      "eval_duration": 491455000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        7,
+        5,
+        9,
+        2
+      ],
+      "kind": "sort",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680877200,
+      "wall_ns": 985752649,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          9,
+          7,
+          6,
+          4,
+          3,
+          1
+        ]
+      },
+      "load_duration": 783233,
+      "prompt_eval_count": 78,
+      "prompt_eval_duration": 324191000,
+      "eval_count": 25,
+      "eval_duration": 648899000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        4,
+        7,
+        1,
+        4,
+        6,
+        7,
+        3,
+        9
+      ],
+      "kind": "unique_desc",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680878199,
+      "wall_ns": 814473503,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          8,
+          6,
+          5,
+          3,
+          2
+        ]
+      },
+      "load_duration": 798971,
+      "prompt_eval_count": 78,
+      "prompt_eval_duration": 192567000,
+      "eval_count": 22,
+      "eval_duration": 612373000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        5,
+        2,
+        8,
+        1,
+        8,
+        5,
+        6,
+        3
+      ],
+      "kind": "unique_desc",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": false
+    },
+    {
+      "phase": "cold",
+      "start_ms": 1797680879025,
+      "wall_ns": 3374053604,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          1,
+          2,
+          3
+        ]
+      },
+      "load_duration": 1859329032,
+      "prompt_eval_count": 58,
+      "prompt_eval_duration": 705508000,
+      "eval_count": 16,
+      "eval_duration": 800280000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        3,
+        1,
+        2
+      ],
+      "kind": "sort",
+      "stage": "load",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680882410,
+      "wall_ns": 1126862031,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          1,
+          4,
+          6,
+          8
+        ]
+      },
+      "load_duration": 809083,
+      "prompt_eval_count": 61,
+      "prompt_eval_duration": 229503000,
+      "eval_count": 19,
+      "eval_duration": 887891000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        6,
+        1,
+        4,
+        8
+      ],
+      "kind": "sort",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680883549,
+      "wall_ns": 1130868119,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          2,
+          5,
+          7,
+          9
+        ]
+      },
+      "load_duration": 847490,
+      "prompt_eval_count": 61,
+      "prompt_eval_duration": 227735000,
+      "eval_count": 19,
+      "eval_duration": 892338000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        7,
+        5,
+        9,
+        2
+      ],
+      "kind": "sort",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680884692,
+      "wall_ns": 1964519265,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          9,
+          7,
+          6,
+          4,
+          3,
+          1
+        ]
+      },
+      "load_duration": 869939,
+      "prompt_eval_count": 78,
+      "prompt_eval_duration": 658771000,
+      "eval_count": 25,
+      "eval_duration": 1295462000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        4,
+        7,
+        1,
+        4,
+        6,
+        7,
+        3,
+        9
+      ],
+      "kind": "unique_desc",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "warm",
+      "start_ms": 1797680886668,
+      "wall_ns": 1666284931,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          8,
+          6,
+          5,
+          3,
+          2,
+          1
+        ]
+      },
+      "load_duration": 780933,
+      "prompt_eval_count": 78,
+      "prompt_eval_duration": 465067000,
+      "eval_count": 25,
+      "eval_duration": 1191324000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        5,
+        2,
+        8,
+        1,
+        8,
+        5,
+        6,
+        3
+      ],
+      "kind": "unique_desc",
+      "stage": "calibration",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "cold",
+      "start_ms": 1797680888347,
+      "wall_ns": 2061367826,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          1,
+          3,
+          5,
+          9
+        ]
+      },
+      "load_duration": 1193875849,
+      "prompt_eval_count": 61,
+      "prompt_eval_duration": 379961000,
+      "eval_count": 19,
+      "eval_duration": 478692000,
+      "model": "qwen2.5-coder:1.5b-instruct-q4_K_M",
+      "pin": "d7372fd828518a4d38b1eb196c673c31a85f2ed302b3d1e406c4c2d1b64a0668",
+      "inputs": [
+        9,
+        1,
+        5,
+        3
+      ],
+      "kind": "sort",
+      "stage": "holdout",
+      "vram_bytes": 0,
+      "correct": true
+    },
+    {
+      "phase": "cold",
+      "start_ms": 1797680890420,
+      "wall_ns": 3712668196,
+      "stop": "stop",
+      "answer": {
+        "values": [
+          9,
+          8,
+          6,
+          4,
+          2,
+          1
+        ]
+      },
+      "load_duration": 1611125433,
+      "prompt_eval_count": 78,
+      "prompt_eval_duration": 918562000,
+      "eval_count": 25,
+      "eval_duration": 1173579000,
+      "model": "qwen2.5-coder:3b-instruct-q4_K_M",
+      "pin": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "inputs": [
+        6,
+        2,
+        4,
+        1,
+        4,
+        9,
+        6,
+        8
+      ],
+      "kind": "unique_desc",
+      "stage": "holdout",
+      "vram_bytes": 0,
+      "correct": true
+    }
+  ]
+}

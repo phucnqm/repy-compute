@@ -70,3 +70,5 @@ The worker requests CPU execution and disables NVIDIA, AMD and Vulkan devices fo
 The cap is 12 requests including model loads. A deferred operation has no validation call. Holdout latency can include a model switch. The ranking targets warm requests and does not optimize switching costs. The two examples per operation are a smoke test. They cannot establish a general model ranking. A result applies only to this run, workload and runtime configuration.
 
 The workflow saves choices and raw sample measurements as a short-lived artifact. Run the tests without a model using `python3 -m unittest -v`.
+
+[View the first routing experiment and verified measurements](results/routing-01/README.md)
