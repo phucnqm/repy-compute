@@ -57,3 +57,16 @@ The verifier checks worker coverage, distinct runner identities, model and revis
 ### Interpreting backend reports
 
 The worker requests CPU execution and disables NVIDIA, AMD and Vulkan devices for the local server. It checks the same verified model digest before accepting a pair. The test reports correctness separately from hardware classification. A nonzero Ollama VRAM reading is recorded as such and excluded from zero-VRAM medians. It does not independently prove a GPU was used. A green functional check alone cannot certify CPU-only execution. See the CPU_ONLY_CHECK line and per-sample VRAM in the job summary.
+
+## Adaptive model routing
+
+[Routing](inference/routing.py) compares Qwen2.5-Coder 1.5B and 3B Instruct Q4_K_M sequentially on a single standard Linux runner. The experiment uses local models and fixed public integer arrays. The runner verifies both manifests and their model layers before inference.
+
+1. Load each model with one unscored prompt.
+2. Measure two warm prompts per operation and model. The operations are sorting and deduplication followed by descending sort.
+3. Exclude models with missing, incorrect or truncated responses for that operation. Prefer the lowest median wall time among the remaining models. Defer if none qualify.
+4. Write choices before calling the selected models on a different array for each operation. Do not retry or substitute another model on a bad answer.
+
+The cap is 12 requests including model loads. A deferred operation has no validation call. Holdout latency can include a model switch. The ranking targets warm requests and does not optimize switching costs. The two examples per operation are a smoke test. They cannot establish a general model ranking. A result applies only to this run, workload and runtime configuration.
+
+The workflow saves choices and raw sample measurements as a short-lived artifact. Run the tests without a model using `python3 -m unittest -v`.

@@ -49,12 +49,12 @@ def api(route, body=None):
     return json.loads(result.stdout)
 
 
-def verify_store(root):
+def verify_store(root, *, name=MODEL, pin=MANIFEST, manifest_file='manifest.json', multiple=False):
     # Compare every model layer and config against a pinned upstream manifest.
-    raw = (root / 'manifest.json').read_bytes()
-    require(hashlib.sha256(raw).hexdigest() == MANIFEST, 'upstream manifest drift')
+    raw = (root / manifest_file).read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == pin, 'upstream manifest drift')
     upstream = json.loads(raw)
-    path = root / 'models/manifests/registry.ollama.ai/library' / MODEL.replace(':','/')
+    path = root / 'models/manifests/registry.ollama.ai/library' / name.replace(':','/')
     local = path.read_bytes()
     doc = json.loads(local)
     require(doc['config'] == upstream['config'], 'model config drift')
@@ -63,7 +63,7 @@ def verify_store(root):
     require(layers[:count] == upstream['layers'] and len(layers) in (count, count+1),
             'model layer drift')
     if len(layers) > count:
-        require(layers[-1]['digest'] == 'sha256:' + MANIFEST, 'unexpected extra layer')
+        require(layers[-1]['digest'] == 'sha256:' + pin, 'unexpected extra layer')
     for item in [doc['config'], *layers]:
         filename = root / 'models/blobs' / item['digest'].replace(':','-')
         require(filename.stat().st_size == item['size'], 'blob size mismatch')
@@ -71,18 +71,21 @@ def verify_store(root):
             actual = hashlib.file_digest(f, 'sha256').hexdigest()
         require('sha256:' + actual == item['digest'], 'blob content mismatch')
     digest = hashlib.sha256(local).hexdigest()
-    model, = api('tags')['models']
-    require(model['name'] == MODEL and model['digest'] in (digest, MANIFEST)
+    models = api('tags')['models']
+    if multiple:
+        models = [item for item in models if item['name'] == name]
+    model, = models
+    require(model['name'] == name and model['digest'] in (digest, pin)
             and not model.get('remote_host') and not model.get('remote_model'), 'model identity')
-    return {digest, MANIFEST}
+    return {digest, pin}
 
 
-def resident_identity(resident, verified):
+def resident_identity(resident, verified, expected=MODEL):
     name = resident.get('name')
     sha = resident.get('digest', '').removeprefix('sha256:')
     vram = resident.get('size_vram')
     print('RESIDENCY', json.dumps(dict(name=name, digest=sha, vram=vram)), flush=True)
-    require(name == MODEL, 'different model name')
+    require(name == expected, 'different model name')
     require(sha in verified, 'unverified model manifest')
     require(type(vram) is int and vram >= 0, 'missing residency measurement')
     return sha
@@ -96,11 +99,15 @@ def check_answer(key, answer):
 
 
 def measure(key, phase):
+    return measure_request(request(key), phase)
+
+
+def measure_request(body, phase):
     start_ms = time.time_ns() // 1000000
     begin = time.perf_counter_ns()
-    response = api('generate', request(key))
+    response = api('generate', body)
     elapsed = time.perf_counter_ns() - begin
-    require(response['model'] == MODEL and response['done'] is True, 'missing terminal record')
+    require(response['model'] == body['model'] and response['done'] is True, 'missing terminal record')
     try:
         value = json.loads(response['response'])
     except (ValueError, TypeError):
