@@ -1,0 +1,46 @@
+name: Public host transport fixture contract
+on:
+  push:
+    branches: [dev/local-host-v1]
+    paths: ['.github/workflows/host-transport-fixture.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.event.before == '5966b5210609451edcae232dcb9847d7be93be01' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Exercise fixed public host contract
+        run: |
+          python3 -m unittest -v inference.test_host inference.test_host_qualification
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          from inference.host import digest
+          requests = json.loads(Path('tests/fixtures/host-transport-01.json').read_text())
+          assert len(requests) == 2
+          results = []
+          for req in reversed(requests):
+              call = subprocess.run([sys.executable, '-m', 'inference.host', '--mode', 'fixture'],
+                                    input=json.dumps(req), text=True, capture_output=True, timeout=10, check=True)
+              result = json.loads(call.stdout)
+              expected = sorted(req['values']) if req['kind']=='sort' else sorted(set(req['values']),reverse=True)
+              assert result['source'] == 'SYNTHETIC_FIXTURE' and result['output_tokens'] == 0
+              assert result['request_sha256'] == digest(req) and result['values'] == expected
+              results.append(dict(kind=req['kind'], response=result))
+          Path('transport-evidence.json').write_text(json.dumps(dict(
+              schema='repy.compute.transport.fixture.v1', run_id=os.environ['GITHUB_RUN_ID'],
+              revision=os.environ['GITHUB_SHA'], results=results, live_calls=0,
+              production_authorized=False), indent=2)+'\n')
+          PY
+      - name: Upload synthetic contract evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: host-transport-fixture-01
+          path: transport-evidence.json
+          retention-days: 7
+          if-no-files-found: error
