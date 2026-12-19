@@ -31,7 +31,7 @@ fi
 SERVICE
 settings=(PATH=/usr/bin:/bin HOME="$root/home" OLLAMA_MODELS="$root/models"
           OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=1
-          OLLAMA_MAX_LOADED_MODELS=1 CUDA_VISIBLE_DEVICES=-1 LANG=C.UTF-8)
+          OLLAMA_MAX_LOADED_MODELS=1 CUDA_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 OLLAMA_VULKAN=0 GGML_VK_VISIBLE_DEVICES=-1 LANG=C.UTF-8)
 env -i "${settings[@]}" bash "$root/serve" pull
 sudo unshare --net --fork --kill-child bash -eu -c '
   ip link set lo up

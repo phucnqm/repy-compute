@@ -53,3 +53,7 @@ Each VM downloads [Ollama v0.40.22](https://github.com/ollama/ollama/releases/ta
 Run the offline tests with Python 3.11 or later using `python3 -m unittest -v`. The live workflow is limited to an exact predecessor for each explicitly staged experiment. Pushes to unrelated files, pull requests and retries do not launch model calls. Each worker is limited to two requests, each with a 64-token output ceiling and a 60-second HTTP timeout.
 
 The verifier checks worker coverage, distinct runner identities, model and revision binding, terminal status and exact integer outputs. Decode rate uses Ollama's reported evaluation count and duration. Wall time includes client overhead but excludes provisioning. Cold tasks have longer lists than warm tasks, so this small check cannot isolate the effect of caching or establish a throughput advantage. The scheduler weights are list lengths, not predictions of elapsed time.
+
+### Interpreting backend reports
+
+The worker requests CPU execution and disables NVIDIA, AMD and Vulkan devices for the local server. It checks the same verified model digest before accepting a pair. The test reports correctness separately from hardware classification. A nonzero Ollama VRAM reading is recorded as such and excluded from zero-VRAM medians. It does not independently prove a GPU was used. A green functional check alone cannot certify CPU-only execution. See the CPU_ONLY_CHECK line and per-sample VRAM in the job summary.

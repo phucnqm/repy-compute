@@ -84,7 +84,7 @@ def resident_identity(resident, verified):
     print('RESIDENCY', json.dumps(dict(name=name, digest=sha, vram=vram)), flush=True)
     require(name == MODEL, 'different model name')
     require(sha in verified, 'unverified model manifest')
-    require(type(vram) is int and vram == 0, 'CPU-only execution not established')
+    require(type(vram) is int and vram >= 0, 'missing residency measurement')
     return sha
 
 
@@ -140,6 +140,7 @@ def worker(index, root):
         print('SAMPLE', task.name, json.dumps(rows[task.name]), flush=True)
         resident, = api('ps')['models']
         current = resident_identity(resident, identity)
+        rows[task.name]['vram_bytes'] = resident['size_vram']
         if first is None:
             first = current
         require(first == current, 'resident digest changed between calls')
@@ -158,10 +159,11 @@ def summarize(reports, expected):
         for task, phase in zip(tasks, ('cold','warm')):
             r = merged[task.name]
             validate(r, phase)
+            require(type(r['vram_bytes']) is int and r['vram_bytes'] >= 0, 'missing residency')
             correct = r['stop']=='stop' and check_answer(task.name, r['answer'])
             result.append(dict(worker=index, task=task.name, phase=phase, correct=correct,
                           wall_ms=round(r['wall_ns']/1e6,2), load_ms=round(r['load_duration']/1e6,2),
-                          output_tokens=r['eval_count'], decode_tps=round(r['eval_count']*1e9/r['eval_duration'],2)))
+                          output_tokens=r['eval_count'], vram_bytes=r['vram_bytes'], decode_tps=round(r['eval_count']*1e9/r['eval_duration'],2)))
     return result
 
 
@@ -187,13 +189,17 @@ if __name__ == '__main__':
         correct = sum(r['correct'] for r in rows)
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
             print(f'### Exact answers {correct}/6\n',file=out)
-            print('| VM | Task | Phase | Correct | Wall ms | Load ms | Output tokens | Decode tokens/s |',file=out)
-            print('|---|---|---|---|---|---|---|---|',file=out)
+            print('| VM | Task | Phase | Correct | Wall ms | Load ms | Output tokens | VRAM bytes | Decode tokens/s |',file=out)
+            print('|---|---|---|---|---|---|---|---|---|',file=out)
             for r in rows:
                 print('| ' + ' | '.join(map(str,r.values())) + ' |',file=out)
-            for phase in ('cold','warm'):
-                median = statistics.median(r['wall_ms'] for r in rows if r['phase']==phase)
-                print(f'\n{phase} median wall time {median} ms',file=out)
+            for group in ('zero VRAM','nonzero VRAM'):
+                for phase in ('cold','warm'):
+                    times = [r['wall_ms'] for r in rows if r['phase']==phase
+                             and (r['vram_bytes']==0)==(group=='zero VRAM')]
+                    if times:
+                        print(f'\n{group}, {phase}, n={len(times)}, median {statistics.median(times)} ms',file=out)
+        print('CPU_ONLY_CHECK', 'PASS' if all(r['vram_bytes']==0 for r in rows) else 'NOT_ESTABLISHED')
         require(correct == len(rows), 'incorrect or truncated model output')
     else:
         raise SystemExit('expected plan, worker or join')

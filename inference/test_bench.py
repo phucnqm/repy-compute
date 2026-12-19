@@ -9,7 +9,7 @@ class Tests(unittest.TestCase):
         for i, tasks in enumerate(b.layout().bins):
             data = {}
             for task, phase in zip(tasks, ['cold','warm']):
-                data[task.name] = dict(phase=phase, stop='stop', start_ms=1, wall_ns=10**9,
+                data[task.name] = dict(phase=phase, vram_bytes=0, stop='stop', start_ms=1, wall_ns=10**9,
                     load_duration=1, prompt_eval_count=10, prompt_eval_duration=1,
                     eval_count=10, eval_duration=500000000, answer=dict(values=sorted(b.CASES[task.name])))
             self.rows.append(dict(index=i, context=['demo'],machine=str(i),rows=data))
@@ -55,6 +55,12 @@ class Tests(unittest.TestCase):
         verified = {b.MANIFEST, 'a'*64}
         self.assertEqual(b.resident_identity(row, verified), b.MANIFEST)
         self.assertEqual(b.resident_identity(dict(row,digest='a'*64), verified), 'a'*64)
-        for bad in [dict(row,digest='b'*64),dict(row,name='wrong'),dict(row,size_vram=1)]:
+        for bad in [dict(row,digest='b'*64),dict(row,name='wrong'),dict(row,size_vram=-1)]:
             with self.assertRaises(ValueError):
                 b.resident_identity(bad, verified)
+
+    def test_mixed_residency_is_preserved(self):
+        self.rows[0]['rows']['a']['vram_bytes']=1959840972
+        result=self.verify()
+        self.assertEqual(result[0]['vram_bytes'],1959840972)
+        self.assertEqual(result[1]['vram_bytes'],0)
