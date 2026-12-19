@@ -1,0 +1,44 @@
+name: Host protocol live qualification
+on:
+  push:
+    branches: [dev/local-host-v1]
+    paths: ['.github/workflows/host-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.before == '0374e5b0eda88c162e80fff8b8f7b3367ea93c8f' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Offline Compute contract tests
+        run: python3 -m unittest -v
+      - name: Validate provisioning script
+        run: bash -n inference/host_qualification.sh
+  host:
+    needs: tests
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0, 1]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Single cold host qualification
+        run: bash inference/host_qualification.sh ${{ matrix.index }}
+      - name: Save host receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: host-evidence-${{ matrix.index }}
+          path: host-evidence-${{ matrix.index }}.json
+          retention-days: 7
+          if-no-files-found: error
