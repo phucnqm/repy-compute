@@ -35,7 +35,7 @@ def request(key):
                        'with key "values". Input: ' + json.dumps(CASES[key]),
                 format=dict(type='object', properties={'values': dict(type='array',
                             items=dict(type='integer'))}, required=['values'], additionalProperties=False),
-                options=dict(num_ctx=2048, num_predict=LIMIT, temperature=0, seed=17))
+                options=dict(num_gpu=0, num_ctx=2048, num_predict=LIMIT, temperature=0, seed=17))
 
 
 def api(route, body=None):
@@ -74,7 +74,18 @@ def verify_store(root):
     model, = api('tags')['models']
     require(model['name'] == MODEL and model['digest'] in (digest, MANIFEST)
             and not model.get('remote_host') and not model.get('remote_model'), 'model identity')
-    return model['digest']
+    return {digest, MANIFEST}
+
+
+def resident_identity(resident, verified):
+    name = resident.get('name')
+    sha = resident.get('digest', '').removeprefix('sha256:')
+    vram = resident.get('size_vram')
+    print('RESIDENCY', json.dumps(dict(name=name, digest=sha, vram=vram)), flush=True)
+    require(name == MODEL, 'different model name')
+    require(sha in verified, 'unverified model manifest')
+    require(type(vram) is int and vram == 0, 'CPU-only execution not established')
+    return sha
 
 
 def check_answer(key, answer):
@@ -123,11 +134,15 @@ def worker(index, root):
     identity = verify_store(root)
     require(api('ps')['models'] == [], 'expected unloaded model')
     rows = {}
+    first = None
     for task, phase in zip(tasks, ('cold','warm')):
         rows[task.name] = measure(task.name, phase)
+        print('SAMPLE', task.name, json.dumps(rows[task.name]), flush=True)
         resident, = api('ps')['models']
-        require(resident['name'] == MODEL and resident['digest'] == identity
-                and resident['size_vram'] == 0, 'CPU residency check failed')
+        current = resident_identity(resident, identity)
+        if first is None:
+            first = current
+        require(first == current, 'resident digest changed between calls')
     boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     machine = hashlib.sha256((context()[0] + boot).encode()).hexdigest()[:20]
     return dict(index=index, context=context(), machine=machine, rows=rows)

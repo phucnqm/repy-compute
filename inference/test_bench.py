@@ -49,3 +49,12 @@ class Tests(unittest.TestCase):
         with patch.object(b,'api',side_effect=TimeoutError) as fake:
             with self.assertRaises(TimeoutError): b.measure('a','cold')
             self.assertEqual(fake.call_count,1)
+
+    def test_residency(self):
+        row = dict(name=b.MODEL,digest='sha256:' + b.MANIFEST,size_vram=0)
+        verified = {b.MANIFEST, 'a'*64}
+        self.assertEqual(b.resident_identity(row, verified), b.MANIFEST)
+        self.assertEqual(b.resident_identity(dict(row,digest='a'*64), verified), 'a'*64)
+        for bad in [dict(row,digest='b'*64),dict(row,name='wrong'),dict(row,size_vram=1)]:
+            with self.assertRaises(ValueError):
+                b.resident_identity(bad, verified)
