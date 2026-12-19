@@ -1,0 +1,58 @@
+name: Adaptive model pool benchmark
+on:
+  push:
+    branches: [dev/adaptive-scheduler]
+    paths: ['.github/workflows/pool.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.before == '1ddfe9a175f198301db7bab47315abb84663c36e' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -m unittest -v
+  workers:
+    needs: tests
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        index: [0, 1]
+    outputs:
+      w0: ${{ steps.measure.outputs.w0 }}
+      w1: ${{ steps.measure.outputs.w1 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run one pinned local model
+        id: measure
+        run: bash inference/pool.sh ${{ matrix.index }}
+  verify:
+    needs: workers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify pool evidence
+        env:
+          REPORTS: ${{ toJSON(needs.workers.outputs) }}
+        run: python3 -m inference.pool join
+      - name: Save evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: model-pool-evidence
+          path: pool-evidence.json
+          retention-days: 14
+          if-no-files-found: error
