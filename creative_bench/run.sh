@@ -6,9 +6,7 @@ root="$(mktemp -d "$RUNNER_TEMP/compute.XXXXXXXX")"
 trap 'rm -rf -- "$root"' EXIT
 mkdir "$root"/{models,home,binroot}
 case "$1" in
-  coder3) family=qwen2.5-coder; tag=3b-instruct-q4_K_M; pin=f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225 ;;
-  gemma4) family=gemma3; tag=4b-it-q4_K_M; pin=68ceab7e468a ;;
-  qwen7) family=qwen2.5; tag=7b-instruct-q4_K_M; pin=845dbda0ea48 ;;
+  qwen7) family=qwen2.5; tag=7b-instruct-q4_K_M; pin=845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e ;;
   *) exit 2 ;;
 esac
 arch="$2"
@@ -19,7 +17,7 @@ esac
 curl -q -fsSL --max-time 60 -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
   "https://registry.ollama.ai/v2/library/$family/manifests/$tag" -o "$root/manifest.json"
 actual="$(sha256sum "$root/manifest.json" | cut -d' ' -f1)"
-[[ "$actual" == "$pin"* ]] || exit 1
+[[ "$actual" == "$pin" ]] || exit 1
 curl -q -fsSL --max-time 60 https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.22 -o "$root/release.json"
 python3 - "$root" "$arch" <<'PY'
 import json,pathlib,re,sys
@@ -29,7 +27,7 @@ assert r["tag_name"]=="v0.40.22"
 asset,=[a for a in r["assets"] if a["name"]==f"ollama-linux-{arch}.tar.zst"]
 d=asset["digest"]
 assert re.fullmatch("sha256:[0-9a-f]{64}",d)
-if arch=="amd64": assert d=="sha256:6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2"
+assert d=="sha256:"+{"amd64":"6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2","arm64":"4bb660af9bfc4314f88ee6645860b95c261be56a1c8eaf1614cc97330dbaad1a"}[arch]
 (root/"runtime.sha256").write_text(d[7:]+"\n")
 PY
 curl -q -fsSL --max-time 360 "https://github.com/ollama/ollama/releases/download/v0.40.22/ollama-linux-$arch.tar.zst" -o "$root/runtime.zst"
@@ -51,7 +49,7 @@ curl -q -fsS --max-time 2 http://127.0.0.1:11434/api/version
 if [[ "$1" == pull ]]; then
   timeout 480 "$exe" pull "$MODEL_NAME"
 else
-  timeout 200 python3 -m creative_bench.bench "$1" "$HOME/.." "$PWD/result.json"
+  timeout 180 python3 -m creative_bench.bench "$1" "$HOME/.." "$PWD/result.json"
 fi
 SERVICE
 settings=(MODEL_NAME="$family:$tag" PATH=/usr/bin:/bin HOME="$root/home" OLLAMA_MODELS="$root/models"

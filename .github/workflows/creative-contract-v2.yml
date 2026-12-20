@@ -1,0 +1,50 @@
+name: Qwen7 public creative contract v2
+on:
+  push:
+    branches: [dev/creative-benchmark-v1]
+    paths: ['.github/workflows/creative-contract-v2.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.before == 'c19cc478b7370b4d10d7ea1b484f504153c05511' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Offline screen tests
+        run: |
+          python3 -m unittest -v creative_bench.test_bench
+          bash -n creative_bench/run.sh
+  benchmark:
+    needs: tests
+    if: github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        model: [qwen7]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: One cold public creative benchmark
+        run: bash creative_bench/run.sh ${{ matrix.model }} ${{ matrix.arch }}
+      - name: Retain public benchmark receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: creative-v2-${{ matrix.model }}-${{ matrix.arch }}
+          path: result.json
+          retention-days: 7
+          if-no-files-found: warn
